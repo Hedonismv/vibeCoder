@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <!-- БЛОКИРОВКА СКРОЛЛА - ТОЛЬКО ВО ВРЕМЯ ИГРЫ -->
+    <script>
+        (function() {
+            // Проверяем, нужно ли блокировать скролл
+            var shouldPreventScroll = function(e) {
+                var target = e.target;
+                
+                // Разрешаем скролл в меню и модальных окнах
+                if (target.closest('#characters-grid') ||
+                    target.closest('#character-select') ||
+                    target.closest('.modal-content') ||
+                    target.closest('.upgrade-options') ||
+                    target.closest('.screen-content') ||
+                    target.closest('.scrollable') ||
+                    target.closest('#main-menu')) {
+                    return false; // Разрешаем скролл
+                }
+                
+                // Блокируем только на game-screen во время игры
+                if (target.closest('#game-screen') || target.closest('#game-canvas')) {
+                    return true; // Блокируем скролл
+                }
+                
+                return false;
+            };
+            
+            document.addEventListener('touchmove', function(e) {
+                if (shouldPreventScroll(e)) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        })();
+    </script>
+    
+    <!-- Base.app Verification -->
+    <meta name="base:app_id" content="6966ffc70c770beef0486134" />
+    
+    <!-- Base.app MiniApp Meta Tags -->
+    <meta name="fc:miniapp" content='{
+        "version":"next",
+        "imageUrl":"https://magicbased.app/images/embed.png",
+        "button":{
+            "title":"Play Now",
+            "action":{
+                "type":"launch_miniapp",
+                "name":"Magic Baser",
+                "url":"https://magicbased.app",
+                "splashImageUrl":"https://magicbased.app/images/splash.png",
+                "splashBackgroundColor":"#1a1a2e"
+            }
+        }
+    }' />
+    
+    <!-- Open Graph Tags -->
+    <meta property="og:title" content="Magic Baser - Roguelike Action Game">
+    <meta property="og:description" content="Cast spells and survive endless waves of enemies in this addictive roguelike on Base!">
+    <meta property="og:image" content="https://magicbased.app/images/og.png">
+    <meta property="og:type" content="website">
+    
+    <title>✨ Magic Baser</title>
+    
+    <!-- Google Font: Press Start 2P (preload для быстрой загрузки) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="css/styles.css?v=20260115fix">
+    
+    <!-- Base MiniApp SDK - initialization happens after UMD load -->
+    <script>
+        // Flags will be set after SDK loads
+        window.isInMiniApp = false;
+        window.miniAppSdk = null;
+        window.miniAppContext = null;
+    </script>
+    
+</head>
+<body>
+    <!-- Connect Screen (First Screen) -->
+    <div id="connect-screen" class="screen active">
+        <!-- Animated Background (shared with menu) -->
+        <canvas id="menu-bg-canvas" class="menu-bg-canvas"></canvas>
+        
+        <div class="connect-container">
+            <h1 class="game-title connect-title">
+                <span class="title-text">MAGIC<br>BASER</span>
+            </h1>
+            <p class="connect-subtitle">Survive the monster horde</p>
+            
+            <!-- Wallet Selection -->
+            <div class="wallet-buttons">
+                <button id="btn-connect-coinbase" class="connect-btn wallet-btn coinbase-btn">
+                    <span class="connect-icon">💙</span>
+                    <span class="connect-text">Coinbase</span>
+                    <span class="wallet-badge">Gasless!</span>
+                </button>
+                <button id="btn-connect-metamask" class="connect-btn wallet-btn metamask-btn">
+                    <span class="connect-icon">🦊</span>
+                    <span class="connect-text">MetaMask</span>
+                </button>
+            </div>
+            
+            <p class="connect-hint">Choose your wallet to play</p>
+        </div>
+    </div>
+
+    <!-- Loading Screen (After Connect, before Main Menu) -->
+    <div id="loading-screen" class="screen">
+        <!-- Фон с демо-игрой -->
+        <canvas id="loading-bg-canvas" class="loading-bg-canvas"></canvas>
+        
+        <!-- Затемнение поверх фона -->
+        <div class="loading-overlay"></div>
+        
+        <!-- Контент загрузки -->
+        <div class="loading-content">
+            <div class="loading-logo">⚔️ MAGIC BASER ⚔️</div>
+            <h2 class="loading-title">Loading Game...</h2>
+            <p class="loading-text" id="loading-status">Connecting to Base network...</p>
+            
+            <!-- Progress Bar -->
+            <div class="loading-progress">
+                <div class="loading-progress-bar" id="loading-progress-bar"></div>
+            </div>
+            <p class="loading-percent" id="loading-percent">0%</p>
+            
+            <!-- Подсказки -->
+            <p class="loading-tip">💡 Tip: Collect XP crystals to level up!</p>
+        </div>
+    </div>
+
+    <!-- Main Menu (After Connection) -->
+    <div id="main-menu" class="screen">
+        <!-- User Profile (top right) -->
+        <div id="user-profile" class="user-profile">
+            <img id="user-avatar" class="user-avatar" src="" alt="Avatar">
+            <div class="user-info">
+                <span id="user-name" class="user-name">Loading...</span>
+            </div>
+        </div>
+        
+        <div class="menu-container">
+            <h1 class="game-title">
+                <canvas id="title-icon" class="title-icon-canvas" width="64" height="64"></canvas>
+                <span class="title-text">MAGIC<br>BASER</span>
+            </h1>
+            <div class="menu-buttons">
+                <button id="btn-play" class="menu-btn primary">
+                    ▶ PLAY
+                </button>
+                <button id="btn-characters" class="menu-btn">
+                    💀 CHARACTERS
+                </button>
+                <button id="btn-powerups" class="menu-btn">
+                    ⬆ POWERUPS
+                </button>
+            </div>
+            <div class="gold-display">
+                <span class="gold-icon">💰</span>
+                <span id="menu-gold">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Character Select -->
+    <div id="character-select" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" data-target="main-menu">← Back</button>
+            <h2>Character<br>Select</h2>
+            <div class="gold-display small">
+                <span class="gold-icon">💰</span>
+                <span id="select-gold">0</span>
+            </div>
+        </div>
+        <div id="characters-grid" class="characters-grid"></div>
+        <div id="character-info" class="character-info">
+            <h3 id="char-name">Select a character</h3>
+            <p id="char-weapon">Starting weapon: -</p>
+            <p id="char-bonus">Passive bonus: -</p>
+            <button id="btn-start-game" class="menu-btn primary" disabled>
+                <canvas class="btn-icon-canvas" width="24" height="24" data-icon="play"></canvas> START
+            </button>
+        </div>
+    </div>
+
+    <!-- PowerUps Screen -->
+    <div id="powerups-screen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" data-target="main-menu">← Back</button>
+            <h2>Permanent Upgrades</h2>
+            <div class="gold-display small">
+                <span class="gold-icon">💰</span>
+                <span id="powerups-gold">0</span>
+            </div>
+        </div>
+        <div id="powerups-grid" class="powerups-grid"></div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+        <canvas id="game-canvas"></canvas>
+        
+        <!-- Game HUD -->
+        <div id="game-hud">
+            <div class="hud-top">
+                <div class="hud-left">
+                    <div class="health-bar">
+                        <div id="health-fill" class="health-fill"></div>
+                        <span id="health-text">100/100</span>
+                    </div>
+                    <div class="exp-bar">
+                        <div id="exp-fill" class="exp-fill"></div>
+                        <span id="level-text">Lv. 1</span>
+                    </div>
+                </div>
+                <div class="hud-center">
+                    <div id="timer" class="timer">00:00</div>
+                    <div id="kills" class="kills">💀 0</div>
+                </div>
+                <div class="hud-right">
+                    <button id="btn-pause" class="pause-btn" title="Pause"></button>
+                </div>
+            </div>
+            <div id="weapons-display" class="weapons-display"></div>
+        </div>
+
+        <!-- Mobile Joystick -->
+        <div id="joystick-zone" class="joystick-zone">
+            <div id="joystick-base" class="joystick-base">
+                <div id="joystick-stick" class="joystick-stick"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Up Modal -->
+    <div id="levelup-modal" class="modal">
+        <div class="modal-content levelup-content">
+            <h2><canvas id="levelup-icon" width="32" height="32" style="vertical-align:middle"></canvas> LEVEL UP!</h2>
+            <p id="new-level-text">Level 2</p>
+            <div id="upgrade-options" class="upgrade-options"></div>
+        </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-modal" class="modal">
+        <div class="modal-content pause-content">
+            <h2><canvas id="pause-icon" width="24" height="24" style="vertical-align:middle"></canvas> PAUSED</h2>
+            <div class="pause-stats">
+                <p>Time: <span id="pause-time">00:00</span></p>
+                <p>Level: <span id="pause-level">1</span></p>
+                <p>Kills: <span id="pause-kills">0</span></p>
+            </div>
+            <div class="pause-weapons">
+                <h3>Weapons:</h3>
+                <div id="pause-weapons-list"></div>
+            </div>
+            <div class="pause-buttons">
+                <button id="btn-resume" class="menu-btn primary"><canvas class="btn-icon-canvas" width="24" height="24" data-icon="play"></canvas> Resume</button>
+                <button id="btn-quit" class="menu-btn danger"><canvas class="btn-icon-canvas" width="24" height="24" data-icon="home"></canvas> Quit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="modal">
+        <div class="modal-content gameover-content">
+            <h2 id="gameover-title"><canvas id="gameover-icon" width="24" height="24" style="vertical-align:middle"></canvas> GAME OVER</h2>
+            <div class="gameover-stats">
+                <p>Survival Time: <span id="final-time">00:00</span></p>
+                <p>Level: <span id="final-level">1</span></p>
+                <p>Enemies Killed: <span id="final-kills">0</span></p>
+                <p>Gold Earned: <span id="final-gold">0</span></p>
+            </div>
+            <div class="gameover-buttons">
+                <button id="btn-revive" class="menu-btn revive-btn" style="display:none;">
+                    <span class="revive-icon">💀</span> Revive <span class="revive-price">0.00030 ETH</span>
+                </button>
+                <button id="btn-retry" class="menu-btn primary"><canvas class="btn-icon-canvas" width="24" height="24" data-icon="retry"></canvas> Retry</button>
+                <button id="btn-menu" class="menu-btn"><canvas class="btn-icon-canvas" width="24" height="24" data-icon="home"></canvas> Menu</button>
+            </div>
+            <div id="revives-available" class="revives-info" style="display:none;">
+                <span class="revive-count">0</span> revives available
+            </div>
+        </div>
+    </div>
+
+    <!-- Chest Modal -->
+    <div id="chest-modal" class="modal">
+        <div class="modal-content chest-content">
+            <h2><canvas id="chest-icon" width="24" height="24" style="vertical-align:middle"></canvas> CHEST!</h2>
+            <div id="chest-rewards" class="chest-rewards"></div>
+            <button id="btn-close-chest" class="menu-btn primary">Collect</button>
+        </div>
+    </div>
+
+    <!-- MiniApp SDK for Base.app -->
+    <script src="https://unpkg.com/@farcaster/miniapp-sdk@latest/dist/index.umd.js"></script>
+    
+    <!-- Initialize MiniApp SDK -->
+    <script>
+        (async function initMiniAppSDK() {
+            console.log('[SDK] Checking for MiniApp SDK...');
+            
+            // UMD creates window.MiniApp or window.FarcasterMiniApp
+            const sdkModule = window.MiniApp || window.FarcasterMiniApp || window.miniAppSdk;
+            
+            if (sdkModule) {
+                console.log('[SDK] Found SDK module:', Object.keys(sdkModule));
+                const sdk = sdkModule.sdk || sdkModule;
+                window.miniAppSdk = sdk;
+                
+                try {
+                    // Get context
+                    const context = await sdk.context;
+                    console.log('[SDK] Context:', context);
+                    
+                    if (context && context.user) {
+                        console.log('[SDK] ✅ Running in Base.app!');
+                        window.isInMiniApp = true;
+                        window.miniAppContext = context;
+                        
+                        // Dispatch event for other scripts
+                        window.dispatchEvent(new CustomEvent('baseapp-ready', { 
+                            detail: { 
+                                user: context.user,
+                                client: context.client,
+                                ethProvider: sdk.wallet?.ethProvider
+                            } 
+                        }));
+                    }
+                    
+                    // Signal ready
+                    await sdk.actions.ready();
+                    console.log('[SDK] ✅ MiniApp ready');
+                    
+                } catch (e) {
+                    console.log('[SDK] Not in Base.app:', e.message);
+                    window.isInMiniApp = false;
+                }
+            } else {
+                console.log('[SDK] No MiniApp SDK found (normal in browser)');
+                window.isInMiniApp = false;
+            }
+        })();
+    </script>
+    
+    <!-- Ethers.js for blockchain interaction -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.9.0/ethers.umd.min.js"></script>
+    
+    <!-- Constants and Utilities (MUST be first!) -->
+    <script src="js/constants.js?v=20260115audit2"></script>
+    
+    <!-- Coinbase Wallet SDK - Note: Full SDK requires bundler, using simplified approach -->
+    <script>
+        // Coinbase Smart Wallet works via WalletConnect or direct Coinbase app
+        // For browser without bundler, we'll use window.ethereum if Coinbase extension is installed
+        // or redirect to Coinbase Wallet app on mobile
+        window.COINBASE_WALLET_AVAILABLE = false;
+        
+        // Check if Coinbase Wallet extension is installed (it injects window.ethereum with isCoinbaseWallet)
+        if (window.ethereum && window.ethereum.isCoinbaseWallet) {
+            window.COINBASE_WALLET_AVAILABLE = true;
+            console.log('[Coinbase] ✅ Coinbase Wallet extension detected');
+        } else if (window.ethereum && window.ethereum.providers) {
+            // Multi-wallet scenario (e.g., both MetaMask and Coinbase installed)
+            const cbProvider = window.ethereum.providers.find(p => p.isCoinbaseWallet);
+            if (cbProvider) {
+                window.COINBASE_WALLET_PROVIDER = cbProvider;
+                window.COINBASE_WALLET_AVAILABLE = true;
+                console.log('[Coinbase] ✅ Coinbase Wallet found in providers');
+            }
+        }
+        
+        if (!window.COINBASE_WALLET_AVAILABLE) {
+            console.log('[Coinbase] ℹ️ Coinbase Wallet extension not detected. Install from coinbase.com/wallet or use in Base.app');
+        }
+    </script>
+    
+    <!-- Base Auth Module -->
+    <script src="js/baseAuth.js?v=20260115audit2"></script>
+    
+    <!-- Shop Contract Integration -->
+    <script src="js/shopContract.js?v=20260115fix3"></script>
+    <script src="js/paymasterIntegration.js?v=20260115audit2"></script>
+    
+    <!-- Core Scripts -->
+    <script src="js/sprites.js?v=20260115audit2"></script>
+    <script src="js/data.js?v=20260115evolutions"></script>
+    <script src="js/utils.js?v=20260115audit2"></script>
+    <script src="js/entities.js?v=20260115fix"></script>
+    <script src="js/weapons.js?v=20260115audit2"></script>
+    <!-- New Systems -->
+    <script src="js/lighting.js?v=20260115audit2"></script>
+    <script src="js/waves.js?v=20260115audit2"></script>
+    <!-- Main Game -->
+    <script src="js/game.js?v=20260115audit2"></script>
+    <script src="js/ui.js?v=20260115audit2"></script>
+    <script src="js/main.js?v=20260115audit2"></script>
+</body>
+</html>
